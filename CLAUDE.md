@@ -202,7 +202,11 @@ document it here rather than burying it in the game.
 ## Picking tech for the game type
 
 - **Word, card, board, puzzle, idle, roguelite UI:** DOM + CSS. Render from state with template
-  strings, use `data-action` attributes and one delegated click handler.
+  strings, use `data-action` attributes and one delegated click handler. Heavy inline SVG
+  (The Verdict's twelve 12 KB juror portraits) re-parsed on every click is wasteful: render a
+  placeholder `<span data-art="seed:mood">` and have `render()` move the previous render's SVG node
+  for the same key into it, generating markup only for new keys (`render()` in
+  `games/the-verdict/js/main.js`). Hover previews update numbers in place, without a render.
 - **Arcade/action/physics:** `<canvas>` 2D with `shared/loop.js` (fixed 60 Hz engine steps,
   render with interpolation), scale by `devicePixelRatio`, pause when hidden, pointer events
   with `touch-action: none` on the canvas, virtual buttons on touch. Paint static scenery
@@ -966,6 +970,26 @@ and new files.
   two fallback offers when three were promised.
 - A `cd` inside one Bash call moved the working directory for the calls after it, again (the dev
   server and `npm run` then ran from the game folder). Absolute paths in every call.
+- One check in the deploy dry run failed in another game and passed on the next two runs, and the
+  failing line had scrolled out of the `tail`. `npm run check` now repeats every failure just above
+  its last line (since 2026-11-13), so a tail of a long run still names the game and the step.
+
+- One-shot effects (The Verdict's Objection! slam, the day banner, toasts) must live in a layer no
+  render rewrites: `renderModal()` cleared `#overlay-root` on every render, so the slam vanished the
+  moment it appeared and the smoke's `waitForSelector('.objection-slam')` timed out. Effects now go
+  in their own `#fx-root`.
+- A side column that grows (two announced arguments on a boss day) sets the row height of every
+  grid track it shares and pushed The Verdict's hand below a 700px window. Make the side column one
+  grid item spanning all rows (`'side box' 'side desk'`) so the play rows size themselves, then
+  check a short desktop window (1280×700) as well as the 1280×800 the check uses.
+- If the phone layout hides a control (the deck button under 480px), the phone pass of the smoke
+  must skip the step that taps it (`ctx.phone`), or the smoke times out 30 s later on a tap.
+- Measure agency for a deckbuilder before the UI, as for Touch Paper: with the starter deck,
+  doing nothing acquitted 0%, random plays 15%, a noisy greedy bot 91% and the full bot 98% in the
+  first court (59% in the third), so play decides trials. A second subagent drew the art from a
+  tight signature spec (`js/art.js`: `jurorLook`, `jurorSvg(look, mood)`, characters, icons) in
+  about 20 minutes while the engine, bot and sim were built; ask for balanced looks across any run
+  of seeds (its first draft gave 11 women in 12 consecutive seeds).
 
 ## Games so far
 
@@ -980,3 +1004,4 @@ and new files.
 | 7 | penny-a-mile | network | Pocket railway tycoon (Transport Tycoon on a model railway): drag a line and the track lays itself; coal, wood, grain, goods and passengers; subsidies; Board targets in 1905/1910/1915, final value in 1920; daily shire | A model railway layout in TT's isometric view: flock grass, lichen trees, card-kit houses, a plywood baseboard before a painted sky; Brunswick green enamel and brass, Edmondson-ticket cards; Cabin + Cabin Condensed | Canvas iso renderer (cached flat layer + depth-sorted sprites); pure engine with node tests; route planning over (tile, edge) states that reuses owned track; bot for sim and title demo; the Board meeting as a ledger with a steam-gauge needle and a stamp; company system map at the end; ragtime loop on `seq.js` |
 | 8 | touch-paper | solitaire | Fireworks patience: chain cards one rank up or down from the fuse to load a rack of ten shells, strike a hand card to light the volley; twelve named shells from the chain's shape (colour, rising, falling, zigzag, corner, length); five acts with cumulative crowd targets, announced conditions and a shed of chemistry perks; daily display | Bonfire Night in a back garden: blue-black sky, rooftops and fence in silhouette, a CSS bonfire, wet York-stone patio; a four-colour deck on card stock, backs and every panel printed like a 1960s firework label (sodium yellow, vermilion, ink); Shrikhand + Bricolage Grotesque | Sim-first rules (hand of three face-up box cards, hand plays, ten-tube rack, playable opening); canvas fireworks with streaks, flashes and per-shell kinds that run behind play; named shells bloom with their names lettered in the sky; Pattern Book of long-exposure specimens; the programme poster (every burst of the night + the acts) with PNG save |
 | 9 | big-eater | shooter | Bullet heaven on a microscope slide: swim a white blood cell while its immune arsenal fires by itself; germs that are weak or antibody-tagged turn amber and can be engulfed by swimming over them (double ATP, health, Burst charge); eight weapons with stain bonuses, eight organelles, eight evolutions; 25-second waves announced ahead; bosses at 2:30, 5:00 and 7:30 that can be swallowed whole under a tenth of their health; four cells, five strains, a daily culture, an atlas | Brightfield microscopy: a cool daylight field with eosin wisps and pale red cells, crystal violet (Gram-positive) and safranin pink (Gram-negative) germs drawn with multiply, malachite spores, iodine amber for anything edible, chartreuse toxin, an eyepiece vignette; panels as glass slides with frosted label ends; DynaPuff + Instrument Sans | Pure JSON engine with node tests and a mid-run save; spatial hash; human-ish bot for the sim, the demo and the thumbnail; the boss gulp (slow motion, the cell swells with the boss dissolving inside); the lab report grows the run as a streak plate with PNG save; groove on `seq.js` that thickens with the culture |
+| 10 | the-verdict | deckbuilder | Courtroom deckbuilder: play Evidence, Testimony, Rhetoric and Procedure cards to sway a jury of twelve (likes double, dislikes halve, a doubt meter each) while the prosecution's announced argument wears doubt away each night; nine cases in three courts with bosses (Ironside, Crane KC, the Court of Appeal), rewards, Chambers shop, daily docket, case law | Courtroom sketch art: charcoal, conté and pastel on toned grey paper; ultramarine doubt against sanguine guilt; generated gestural portraits whose mood follows their doubt; Caveat Brush + Alegreya Sans | Pure JSON engine with node tests; greedy lookahead bot and career sim (`tools/sim.mjs`) set reputation, courts and the press conference; keyboard jury box (QWERTY/ASDFGH); the verdict read juror by juror with tally marks, a heartbeat before the deciding vote and "the one that got away" |

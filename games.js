@@ -183,5 +183,25 @@ window.GAMES = [
     "controls": "Swim with WASD or the arrow keys, or drag anywhere. Space (or the Burst button) fires the Burst. 1–3 pick a slide, P pauses.",
     "draft": false,
     "pitch": "You are a white blood cell on a microscope slide and the germs keep coming. Your immune arsenal fires by itself and stacks into evolving builds; germs you weaken turn amber, and swimming over them swallows them whole. Read the stain to pick your weapons, survive seven and a half minutes, and eat the Superbug."
+  },
+  {
+    "slug": "the-verdict",
+    "href": "games/the-verdict/",
+    "thumb": "games/the-verdict/thumb.jpg",
+    "title": "The Verdict",
+    "tagline": "A courtroom deckbuilder: sway a jury of twelve before the verdict is read.",
+    "pitch": "Defend nine clients before juries you can read: each juror likes Evidence, Testimony or Rhetoric, and the prosecution announces its next argument a day ahead. Raise doubt, rebut, object, build your deck between cases, then watch the jury stand and vote one by one.",
+    "controls": "Click a card, then a juror. Keys: 1–5 pick a card, QWERTY/ASDFGH pick a juror, Enter ends the day.",
+    "number": 10,
+    "created": "2026-11-28",
+    "type": "deckbuilder",
+    "genres": [
+      "deckbuilder",
+      "roguelite",
+      "courtroom"
+    ],
+    "color": "#3a5ba6",
+    "emoji": "⚖️",
+    "draft": false
   }
 ];

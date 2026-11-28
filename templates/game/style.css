@@ -28,6 +28,9 @@ body {
 #app {
   min-height: 100%;
   display: grid;
+  /* Without an explicit column, the grid's one implicit column grows to its widest child and a
+     phone zooms the whole page out (The Verdict's top bar did this). */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
 }
 

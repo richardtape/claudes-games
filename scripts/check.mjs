@@ -69,8 +69,12 @@ const base = `http://127.0.0.1:${port}${PREFIX}/`;
 const browser = await chromium.launch({ channel: 'chrome' });
 
 let failures = 0;
+const failed = []; // repeated at the end, so a `tail` of a long run still names them
 const report = (slug, level, msg) => {
-  if (level === 'error') failures++;
+  if (level === 'error') {
+    failures++;
+    failed.push(`${slug}: ${msg}`);
+  }
   const mark = { error: '✗', warn: '!', ok: '✓' }[level];
   console.log(`  ${mark} ${msg}`);
 };
@@ -351,5 +355,6 @@ if (!only.length) {
 
 await browser.close();
 server.close();
+failed.forEach((f) => console.log(`  ✗ ${f}`));
 console.log(`\n${failures ? `${failures} problem(s)` : 'All clear'} — screenshots in .tmp/check/`);
 process.exit(failures ? 1 : 0);

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Verdict: art sheet</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✎</text></svg>" />
+    <style>
+      body { margin: 0; padding: 16px 20px; background: #c2c3b8; color: #29282d; font: 13px/1.3 system-ui, sans-serif; }
+      h2 { margin: 22px 0 8px; font-size: 15px; }
+      .row { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 6px; flex-wrap: wrap; }
+      .lab { width: 64px; font-size: 11px; color: #555; }
+      .s54 svg { width: 54px; height: 60px; display: block; }
+      .s110 svg { width: 110px; height: 121px; display: block; }
+      .s150 svg { width: 150px; height: 165px; display: block; }
+      .gap { width: 18px; }
+      .box { background: #d4d5cb; border-radius: 4px; }
+      .cell { text-align: center; font-size: 10px; color: #555; }
+      .icons span { display: inline-flex; align-items: center; gap: 6px; margin-right: 18px; }
+      .i14 svg { width: 14px; height: 14px; }
+      .i24 svg { width: 24px; height: 24px; }
+      .jury { display: grid; grid-template-columns: repeat(6, 54px); gap: 4px; }
+      .jury.big { grid-template-columns: repeat(6, 96px); }
+      .jury.big svg { width: 96px; height: 106px; }
+    </style>
+  </head>
+  <body>
+    <div id="out"></div>
+    <script type="module">
+      import { jurorLook, jurorSvg, characterSvg, defendantSvg, suitIcon } from '../js/art.js';
+      const out = document.getElementById('out');
+      const params = new URLSearchParams(location.search);
+      const section = params.get('s') || 'all';
+      const from = +(params.get('from') || 1);
+      const count = +(params.get('n') || 24);
+      const moods = ['stern', 'thinking', 'swayed', 'guilty'];
+      let html = '';
+      if (section === 'all' || section === 'jury') {
+        html += '<h2>A jury box at phone size (54px)</h2><div class="jury">';
+        for (let i = 0; i < 12; i++) html += `<div class="s54">${jurorSvg(jurorLook(from + i), moods[i % 4])}</div>`;
+        html += '</div><h2>The same jury at desktop size (96px)</h2><div class="jury big">';
+        for (let i = 0; i < 12; i++) html += `<div>${jurorSvg(jurorLook(from + i), moods[i % 4])}</div>`;
+        html += '</div>';
+      }
+      if (section === 'all' || section === 'jurors') {
+        html += '<h2>Jurors: stern / thinking / swayed / guilty at 54px, then at 110px</h2>';
+        for (let s = from; s < from + count; s++) {
+          const look = jurorLook(s);
+          html += `<div class="row"><div class="lab">#${s}<br>${look.sex} ${look.age}<br>${look.hair}</div>`;
+          for (const m of moods) html += `<div class="s54">${jurorSvg(look, m)}</div>`;
+          html += '<div class="gap"></div>';
+          for (const m of moods) html += `<div class="s110">${jurorSvg(look, m)}</div>`;
+          html += '</div>';
+        }
+      }
+      if (section === 'all' || section === 'chars') {
+        html += '<h2>Characters: calm / argue / rattled (110px, and calm at 54px)</h2>';
+        for (const id of ['counsel', 'pell', 'ortega', 'grimsby', 'dunmore', 'crane', 'ironside', 'appeal']) {
+          html += `<div class="row"><div class="lab">${id}</div>`;
+          for (const m of ['calm', 'argue', 'rattled']) html += `<div class="s110">${characterSvg(id, m)}</div>`;
+          html += `<div class="gap"></div><div class="s54">${characterSvg(id, 'calm')}</div><div class="s54">${characterSvg(id, 'rattled')}</div></div>`;
+        }
+      }
+      if (section === 'all' || section === 'defs') {
+        html += '<h2>Defendants: worried / relieved / despair</h2>';
+        for (let s = 1; s <= 6; s++) {
+          html += `<div class="row"><div class="lab">def ${s}</div>`;
+          for (const m of ['worried', 'relieved', 'despair']) html += `<div class="s110">${defendantSvg(s, m)}</div>`;
+          html += '<div class="gap"></div>';
+          for (const m of ['worried', 'relieved', 'despair']) html += `<div class="s54">${defendantSvg(s, m)}</div>`;
+          html += '</div>';
+        }
+      }
+      if (section === 'all' || section === 'icons') {
+        html += '<h2>Suit icons at 14px and 24px</h2><div class="icons">';
+        const colours = { evidence: '#3d7d74', testimony: '#7a5a9a', rhetoric: '#c7962f', procedure: '#6b6a70' };
+        for (const suit of Object.keys(colours)) {
+          html += `<span style="color:${colours[suit]}"><span class="i14">${suitIcon(suit)}</span><span class="i24">${suitIcon(suit)}</span><span style="color:#29282d">${suit}</span></span>`;
+        }
+        html += '</div>';
+      }
+      out.innerHTML = html;
+      // ?z=260 enlarges the big portraits for close inspection
+      if (params.get('z')) for (const el of document.querySelectorAll('.s110 svg')) { el.style.width = params.get('z') + 'px'; el.style.height = (params.get('z') * 1.1) + 'px'; }
+      document.body.dataset.ready = '1';
+    </script>
+  </body>
+</html>
