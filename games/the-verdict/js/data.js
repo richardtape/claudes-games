@@ -209,8 +209,8 @@ export const BOSSES = [
   {
     id: 'ironside',
     name: 'Judge Ironside presides',
-    short: 'Procedure cards cost 1 more.',
-    text: '"Sustained? Rarely." Judge Ironside overrules nearly everything: Procedure cards cost 1 more Time.',
+    short: 'Procedure cards cost 1 more (free ones stay free).',
+    text: '"Sustained? Rarely." Judge Ironside overrules nearly everything: Procedure cards cost 1 more Time, though free ones stay free.',
     prosecutor: 'grimsby',
     judge: 'ironside',
   },

@@ -44,7 +44,9 @@ export function cardDef(inst) {
 export function cardCost(run, inst) {
   const def = cardDef(inst);
   let c = def.cost;
-  if (run.trial?.case.boss === 'ironside' && def.suit === 'procedure') c += 1;
+  // Ironside taxes Procedure that already costs something: a free card stays free (Sidebar's +1 Time
+  // would otherwise cost exactly what it gives).
+  if (run.trial?.case.boss === 'ironside' && def.suit === 'procedure' && def.cost > 0) c += 1;
   if (inst.id === 'objection' && run.items.includes('gavel')) c -= 1;
   return Math.max(0, c);
 }

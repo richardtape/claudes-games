@@ -38,7 +38,7 @@ time while tally marks build up on the sketch pad.
   a card from your deck, upgrade a card, or a press conference for reputation); then pick the
   next case from the docket (two cases with visible juries, prosecutor and fee).
 - **Bosses**, announced from the start of each court:
-  1. Judge Ironside (County Court): "Sustained? Rarely." Procedure cards cost 1 more.
+  1. Judge Ironside (County Court): "Sustained? Rarely." Procedure cards that cost Time cost 1 more; free ones stay free.
   2. Lavinia Crane KC (High Court): makes two arguments a day, both announced.
   3. The Court of Appeal: ten votes of twelve to acquit.
 - **Score**: Not guilty votes across the career, plus 5 for each acquittal. Daily docket

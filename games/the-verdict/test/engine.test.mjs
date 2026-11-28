@@ -128,6 +128,8 @@ test('Judge Ironside makes Procedure cost one more; the gavel paperweight makes 
   run.trial.case.boss = 'ironside';
   assert.equal(E.cardCost(run, { id: 'rebut' }), 2);
   assert.equal(E.cardCost(run, { id: 'fact' }), 1);
+  assert.equal(E.cardCost(run, { id: 'sidebar' }), 0, 'a free Procedure card stays free (it gives the Time back)');
+  assert.equal(E.cardCost(run, { id: 'midnight' }), 0);
   run.items.push('gavel');
   assert.equal(E.cardCost(run, { id: 'objection' }), 2);
 });
