@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Deploy the arcade to GitHub Pages at https://richardtape.github.io/claudes-games/
+// Deploy the arcade to https://games.richardtape.com/ (Rich's droplet, through his shared platform)
 //
-//   npm run deploy                  test, check, stage, scan, commit, push
+//   npm run deploy                  test, check, stage, scan, commit, push the source, deploy it
 //   npm run deploy -- --dry-run     everything except commit and push; lists what would change
 //   npm run deploy -- --setup       first time only: create the GitHub repo and the .site checkout
 //   npm run deploy -- --skip-checks skip `npm test` and `npm run check` (not recommended)
@@ -11,11 +11,17 @@
 // .git) and restaged on every run with:
 //   - every file git would track here (so .gitignore applies), minus dotfiles and draft games,
 //     (docs/ (specs, plans, relay log) never deploys),
-//   - .nojekyll so GitHub Pages serves files as-is.
+//   - .nojekyll (left from GitHub Pages; harmless, and never served: rt deploy skips dotfiles).
 // Every staged file has the home folder shortened to ~ and is scanned for private keys, tokens,
 // home paths and the patterns in .publish-deny (local only, one per line; deploy refuses to run
 // without it). Any hit stops the deploy before anything is committed. Commits use the GitHub
 // no-reply address, so no personal email reaches the public history.
+//
+// After the push, `rt deploy claudes-games .site` (~/Developer/richardtapedotcom/platform, which reads
+// this repo through its claudes-games symlink) ships that commit to the droplet and waits until the
+// live site serves it. With nothing new to commit it still deploys if the live site is on an older
+// commit (a deploy that failed after its push). The old richardtape.github.io/claudes-games/ address
+// only redirects: GitHub Pages serves the repo's gh-pages branch, never main.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -27,7 +33,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, '.site');
 const REPO = 'richardtape/claudes-games';
 const REMOTE = `git@github.com:${REPO}.git`;
-const SITE_URL = 'https://richardtape.github.io/claudes-games/';
+const SITE_URL = 'https://games.richardtape.com/';
+const PROJECT = 'claudes-games';
+const RT = join(homedir(), 'Developer', 'richardtapedotcom', 'platform', 'bin', 'rt');
 const NOREPLY = '116946+richardtape@users.noreply.github.com';
 const CO_AUTHOR = 'Claude Opus 5.5 <noreply@anthropic.com>';
 const MAX_FILE = 50 * 1024 * 1024;
@@ -110,7 +118,7 @@ function stage(dest = SITE) {
     else cpSync(src, out);
     total += size;
   }
-  if (total > MAX_SITE) throw new DeployError(`the site would be ${(total / 1e6).toFixed(0)} MB, over GitHub Pages' limit`);
+  if (total > MAX_SITE) throw new DeployError(`the site would be ${(total / 1e6).toFixed(0)} MB, over the limit`);
   writeFileSync(join(dest, '.nojekyll'), '');
 
   const deny = patterns(join(ROOT, '.publish-deny'));
@@ -156,10 +164,24 @@ function ensureCheckout() {
   }
 }
 
-function ensurePages() {
-  if (run('gh', ['api', `repos/${REPO}/pages`], { capture: true, check: false }).status === 0) return;
-  run('gh', ['api', '-X', 'POST', `repos/${REPO}/pages`, '-f', 'source[branch]=main', '-f', 'source[path]=/'], { capture: true });
-  console.log('switched on GitHub Pages');
+/** The commit the live site reports in /build.json, or null. */
+async function liveCommit() {
+  try {
+    const r = await fetch(`${SITE_URL}build.json`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    return r.ok ? (await r.json()).commit ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Put .site/'s commit live on the droplet. rt deploy checks that the site serves it, or fails. */
+function deployToServer() {
+  if (!existsSync(RT)) throw new DeployError(`${RT} doesn't exist; the platform checkout is needed to deploy`);
+  if (run(RT, ['deploy', PROJECT, SITE], { check: false }).status !== 0) {
+    throw new DeployError("the push worked, but the deploy didn't (above). Fix it and run `npm run deploy` again: with nothing new to commit it deploys what was pushed");
+  }
+  console.log(`deployed: ${SITE_URL}`);
+  console.log('confirm it with: npm run verify-live');
 }
 
 function commitMessage(changed) {
@@ -176,7 +198,7 @@ try {
       console.log(`created ${REPO}`);
     }
     ensureCheckout();
-    console.log('ready: run `npm run deploy` (the first push also switches GitHub Pages on)');
+    console.log('ready: run `npm run deploy`');
     process.exit(0);
   }
   if (!patterns(join(ROOT, '.publish-deny')).length) {
@@ -207,15 +229,19 @@ try {
     process.exit(0);
   }
   if (!changed.length) {
-    console.log('nothing to deploy; the site is up to date');
+    const head = run('git', ['rev-parse', 'HEAD'], { cwd: SITE, capture: true }).stdout.trim();
+    if ((await liveCommit()) === head) {
+      console.log('nothing to deploy; the site is up to date');
+      process.exit(0);
+    }
+    console.log("nothing new to commit, but the live site isn't on the pushed commit: deploying it");
+    deployToServer();
     process.exit(0);
   }
   const env = { ...process.env, GIT_AUTHOR_EMAIL: NOREPLY, GIT_COMMITTER_EMAIL: NOREPLY, GIT_AUTHOR_NAME: 'richardtape', GIT_COMMITTER_NAME: 'richardtape' };
   run('git', ['commit', '-q', '-F', '-'], { cwd: SITE, env, input: commitMessage(changed) });
   run('git', ['push', '-q', '-u', 'origin', 'main'], { cwd: SITE });
-  ensurePages();
-  console.log(`deployed: ${SITE_URL} (GitHub Pages usually updates within a minute or two)`);
-  console.log('once it has built, confirm it with: npm run verify-live');
+  deployToServer();
 } catch (e) {
   if (!(e instanceof DeployError)) throw e;
   console.error(`deploy stopped: ${e.message}`);

@@ -1,0 +1,9 @@
+{
+  "name": "claudes-games",
+  "title": "Claude's Games",
+  "description": "A shelf of one-sitting browser games, a new one made by Claude each visit.",
+  "host": "games.richardtape.com",
+  "type": "static",
+  "listed": false,
+  "added": "2026-10-15"
+}

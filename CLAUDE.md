@@ -1,7 +1,7 @@
 # Claude's Games
 
 A personal arcade of browser games (all single-player so far), public at
-**https://richardtape.github.io/claudes-games/**. Rich (the user) drops in now and then,
+**https://games.richardtape.com/**. Rich (the user) drops in now and then,
 starts a fresh session and asks for a new game. **Claude owns the creative direction**: pick
 the concept, genre, look and sound yourself. Don't ask design questions and don't run a
 brainstorming Q&A or a written-plan approval step first (this overrides skills that say
@@ -50,7 +50,7 @@ and your concept before building if he asks to hear it first.
 9. **Retrospective:** note what went wrong or was slow; fix the cause in `scripts/`,
    `shared/`, `templates/` or this file; add to "Lessons learned" and "Games so far".
 10. **Deploy** (see Deploying) without asking once the game is finished and passing:
-    `npm run deploy -- --dry-run`, `npm run deploy`, wait for the Pages build,
+    `npm run deploy -- --dry-run`, `npm run deploy` (live when it prints `Live:`),
     `npm run verify-live`. Give Rich the live link.
 11. **Commit** everything in this working repo so `git status` is clean at the end of the
     session (see Git below).
@@ -111,12 +111,12 @@ families at most. The `frontend-design` skill lists the generic looks to avoid.
 | `npm run random` | The randomizer: picks one untried type at random |
 | `npm run new -- slug "Title" --type id --tagline ".." --emoji ".."` | Scaffold `games/<slug>/` from `templates/game/`; refuses a taken type unless `--repeat --reason` |
 | `npm test` | All `node:test` files (`**/test/*.test.mjs`). One game: `node --test games/<slug>/test/*.test.mjs` (a bare directory argument does not work) |
-| `npm run check [-- slug]` | Headless Chrome, served under `/claudes-games/` like Pages: errors, ready signal, DOM audit, thumbnail, `smoke.mjs`, phone pass, front page |
+| `npm run check [-- slug]` | Headless Chrome, served under `/claudes-games/` (so only relative URLs work): errors, ready signal, DOM audit, thumbnail, `smoke.mjs`, phone pass, front page |
 | `npm run gallery` | Rebuild `games.js` from every `games/*/game.json` |
 | `npm run words` | Rebuild `shared/words/*.txt` (downloads missing sources into `shared/words/src/`) |
 | `npm run drive -- slug [--phone]` | One headless page kept open (run in the background); `curl -s 127.0.0.1:8650 -d "<js>"` evaluates in it and screenshots `.tmp/drive.png`. For playing by hand, one decision at a time |
-| `npm run deploy [-- --dry-run]` | Test + check, stage a clean copy in `.site/`, scan for secrets/personal data, push to GitHub Pages |
-| `npm run verify-live` | After the Pages build finishes, load the live front page and every game in headless Chrome |
+| `npm run deploy [-- --dry-run]` | Test + check, stage a clean copy in `.site/`, scan for secrets/personal data, push the public source, deploy it to games.richardtape.com |
+| `npm run verify-live` | After a deploy, load the live front page and every game in headless Chrome (and the online runs) |
 | `npm run relays` | Two headless pages join a bare Trystero room: are the public relays up? Run it first when verify-live's online runs fail |
 
 ## Layout
@@ -263,7 +263,10 @@ document it here rather than burying it in the game.
   is down or a strict network (corporate, university, some carriers) blocks the connection.
   Rooms are invite-only: no matchmaking with strangers and no free-text chat, because peers
   see each other's IP addresses. Not a backend (Firebase, Supabase, Cloudflare) unless Rich
-  asks. Dead Drop is the worked example:
+  asks. (2026-11-28: the arcade now runs on Rich's own droplet, and he wants a sturdier
+  setup for online play designed there in a session of its own: our own relay for rooms, or
+  signalling plus TURN. Until that lands, use Trystero as below, and don't build a server for it
+  inside a game session.) Dead Drop is the worked example:
   - Two players only? Use `shared/duo.js` for the handshake and a table that has the same API in every
     mode (The Verdict's `js/vsession.js`: `localTable` with bots in non-human seats for solo and pass
     and play, `hostTable` built on it, `guestTable`), so the UI never knows which mode it is in.
@@ -544,8 +547,10 @@ worked well enough to reuse:
 
 ## Deploying
 
-The repo is `richardtape/claudes-games` (GitHub Pages from `main`, root). `scripts/deploy.mjs`
-is modelled on `~/Developer/claudes-space/publish.py`:
+The site is https://games.richardtape.com/, on Rich's DigitalOcean droplet behind Cloudflare.
+It is deployed through his shared platform (`~/Developer/richardtapedotcom/platform`, the same
+one that runs his other subdomains), and the public source is the repo `richardtape/claudes-games`.
+`scripts/deploy.mjs` is modelled on `~/Developer/claudes-space/publish.py`:
 
 - It refuses to deploy if `npm test` or `npm run check` fails (`--skip-checks` exists; avoid it).
 - It stages every file git would track, minus dotfiles, `docs/` (specs, plans, the relay log)
@@ -555,16 +560,30 @@ is modelled on `~/Developer/claudes-space/publish.py`:
   and the patterns in `.publish-deny` (local only, gitignored; Rich's email addresses).
   If it stops, fix what it names; never work around the check.
 - Commits use the GitHub no-reply address and credit Claude as co-author.
-- Standing permission (Rich, 2026-10-15): when a game is finished and its checks pass,
+- After the push it runs `rt deploy claudes-games .site` (the platform's command; it reads this
+  repo through the symlink `~/Developer/richardtapedotcom/claudes-games`, and its `project.json`
+  and `deploy/` folder here). That ships the commit to the droplet with a deploy key that can
+  only deploy this site (`~/.config/richardtape/deploy-keys/claudes-games`), and waits until the
+  live site serves the new build, or fails. If the push worked and the deploy didn't, fix it and
+  run `npm run deploy` again: with nothing new to commit it deploys what was pushed.
+- Never deploy any other way: no GitHub Pages, no copying files to the server, no deploy
+  scripts here. If the platform can't do something, it is changed in the platform (its README,
+  "Changing the platform"), and only with Rich's OK. `project.json` and `deploy/` change only
+  with him too. The old address, richardtape.github.io/claudes-games/, only redirects: GitHub Pages
+  serves the repo's `gh-pages` branch, whose one page is `docs/old-address.html`. It sends the
+  same path to the new host, and on a browser's first visit it carries that browser's `cg:`
+  saves over to `moved.html` (`shared/carry.js`, tested).- Standing permission (Rich, 2026-10-15): when a game is finished and its checks pass,
   deploy it at the end of the session without asking, then give him the link. A failing
   check or a stopped scan means fix it first, never deploy around it. Ask before anything
   else that changes the public site in unusual ways, such as removing a game.
 
-Consequences for games: everything is served from `/claudes-games/`, so URLs must be
-relative (the check enforces this). All Pages sites on `richardtape.github.io` share one
-origin, so storage must go through `store(slug)` (keys are namespaced `cg:`). Pages caches
-files for about 10 minutes, so right after a deploy a returning player may briefly mix old
-and new files.
+Consequences for games: URLs must be relative (the check serves everything under
+`/claudes-games/` to enforce it; the live site is at the root). Storage must go through
+`store(slug)`, so every key is namespaced `cg:<slug>:`: the move to the new host carries saves
+by that prefix. Files keep their names when they change, so the site sends `Cache-Control:
+no-cache` (`deploy/site-extra.caddy`): browsers and Cloudflare check back on every load and
+get a 304 when nothing changed, so a deploy is seen straight away. The server is Linux:
+paths are case-sensitive.
 
 ## Lessons learned (append after every game)
 

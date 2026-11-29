@@ -35,6 +35,7 @@ export function localTable({ m, humans = [true, false], botOpts = [{}, {}], onCh
     view: (seat) => V.viewFor(T.m, seat),
     key: () => keyOf(T.m),
     act(seat, a) {
+      if (closed) return { ok: false, why: 'closed' };
       const res = apply(seat, a);
       if (res.ok) {
         onChange({ seat, a, events: res.events || [], reveal: (res.events || []).some((e) => e.type === 'reveal') });
@@ -48,7 +49,12 @@ export function localTable({ m, humans = [true, false], botOpts = [{}, {}], onCh
       schedule();
     },
     poke: () => schedule(),
+    /** Stop: a bot move still on its timer never lands, and nothing more can be played here. */
+    close() {
+      closed = true;
+    },
   };
+  let closed = false;
   function apply(seat, a) {
     const m = T.m;
     if (!a || (a.key !== undefined && a.key !== keyOf(m) && a.type !== 'rematch' && a.type !== 'continue')) return { ok: false, why: 'stale' };
@@ -97,6 +103,7 @@ export function localTable({ m, humans = [true, false], botOpts = [{}, {}], onCh
     const ms = m.phase === 'trial' ? 700 : m.phase === 'verdict' ? 0 : 650;
     delay(() => {
       pending = false;
+      if (closed) return;
       if (T.humans[s] || !botHasMove(T.m, s)) return schedule();
       botMove(s);
     }, ms);
@@ -161,7 +168,11 @@ export function hostTable({ room, m, onChange = () => {}, onStatus = () => {}, d
     },
   });
   T.session = session;
-  T.close = () => session.close();
+  const closeTable = T.close;
+  T.close = () => {
+    closeTable();
+    session.close();
+  };
   return T;
 }
 

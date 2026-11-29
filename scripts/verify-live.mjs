@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Checks the deployed arcade in headless Chrome: the front page and every game on its shelf
-// must load from GitHub Pages, reach the ready signal, and log no errors or failed requests.
-// Catches hosting-only problems a local check can't (case-sensitive paths, missing files,
-// absolute URLs that escape /claudes-games/).
+// must load from the live site, reach the ready signal, and log no errors or failed requests.
+// Catches hosting-only problems a local check can't (case-sensitive paths on the Linux server,
+// missing files, a stale cached file).
 //
 // Multiplayer games (smoke.mjs exports `duo`) also get a live two-player run: two separate
 // browsers join a fresh room through the real public relays and play a turn. Games of three
 // players and more (smoke.mjs exports `table`) get a live table too: `tablePages.live` separate
 // browsers (default 3), ctx = { url, live: true, code, log, shot, audit } (shot and audit do nothing).
 //
-//   npm run verify-live                      https://richardtape.github.io/claudes-games/
+//   npm run verify-live                      https://games.richardtape.com/
 //   npm run verify-live -- http://host/path/ another base URL
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-const base = (process.argv[2] || 'https://richardtape.github.io/claudes-games/').replace(/\/?$/, '/');
+const base = (process.argv[2] || 'https://games.richardtape.com/').replace(/\/?$/, '/');
 const browser = await chromium.launch({ channel: 'chrome' });
 let failures = 0;
 
@@ -29,7 +29,7 @@ async function visit(url, { ready }) {
   page.on('console', (m) => m.type() === 'error' && problems.push(`console.error: ${m.text()}`));
   page.on('requestfailed', (r) => problems.push(`request failed: ${r.url()}`));
   page.on('response', (r) => r.status() >= 400 && problems.push(`HTTP ${r.status()}: ${r.url()}`));
-  // Bypass the 10-minute Pages cache so we see what was just deployed.
+  // Ask past any cache (the site sends no-cache anyway) so we see what was just deployed.
   await page.route('**/*', (route) => route.continue({ headers: { ...route.request().headers(), 'cache-control': 'no-cache' } }));
   const res = await page.goto(url, { waitUntil: 'load' });
   if (!res || res.status() >= 400) problems.push(`HTTP ${res?.status()} for the page itself`);

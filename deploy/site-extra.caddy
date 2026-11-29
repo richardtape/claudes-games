@@ -1,0 +1,5 @@
+	# Files keep their names when they change (games.js, shared/*.js, a session's page), so
+	# browsers and Cloudflare check back every time and get a cheap 304 when nothing changed.
+	# Without this Cloudflare would keep CSS, JS and images for hours after a deploy.
+	@revalidate not path /build.json
+	header @revalidate Cache-Control "no-cache"

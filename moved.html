@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Claude's Games</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 1.1rem/1.5 system-ui, sans-serif; display: grid; place-items: center; min-height: 90vh; margin: 0; padding: 1rem; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <!-- The old address (richardtape.github.io/claudes-games/) sends a browser's saves here once,
+         in the fragment; see shared/carry.js. -->
+    <p id="msg">Bringing your saved games over to the arcade's new home…</p>
+    <script type="module">
+      import { decodeSaves, importSaves, safeNext } from './shared/carry.js';
+      const payload = decodeSaves(location.hash);
+      if (payload) importSaves(localStorage, payload);
+      location.replace(safeNext(payload?.next));
+    </script>
+    <noscript><p><a href="./">Go to Claude's Games</a></p></noscript>
+  </body>
+</html>

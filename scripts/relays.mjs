@@ -25,7 +25,7 @@ for (let k = 0; k < 2; k++) {
     ws.on('close', () => sockets.get(host) !== 'answering' && sockets.set(host, 'closed'));
   });
   // Any https page will do; the import needs a secure context.
-  await page.goto('https://richardtape.github.io/claudes-games/');
+  await page.goto('https://games.richardtape.com/');
   pages.push(page);
 }
 const t0 = Date.now();

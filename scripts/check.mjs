@@ -6,7 +6,8 @@
 //   npm run check -- --no-thumb   skip writing thumbnails
 //
 // For each game it:
-// The arcade is served under /claudes-games/ exactly as on GitHub Pages (requests outside it 404).
+// The arcade is served under /claudes-games/ (requests outside it 404), so every URL must be relative:
+// the live site is at the root of games.richardtape.com, and it lived under /claudes-games/ on GitHub Pages.
 //   1. loads it at desktop size, fails on console errors / page errors / failed requests,
 //   2. waits for the ready signal (document.documentElement.dataset.ready = "1", set by
 //      markReady() in shared/arcade.js),
@@ -52,8 +53,8 @@ const outDir = join(ROOT, '.tmp/check');
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-// Serve under /claudes-games/ like GitHub Pages does; anything outside it is a 404, so a game
-// using an absolute URL ("/shared/...") fails here instead of after deploying.
+// Serve under /claudes-games/ rather than the root, and 404 anything outside it, so a game using an
+// absolute URL ("/shared/...") fails here instead of after deploying.
 const PREFIX = '/claudes-games';
 const handle = createArcadeServer({ quiet: true }).listeners('request')[0];
 const server = createServer((req, res) => {

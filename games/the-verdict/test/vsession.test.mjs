@@ -112,3 +112,16 @@ test('online: a guest who reloads gets the seat back by its token', async () => 
   H.close();
   G2.leave();
 });
+
+test('a closed table makes no more moves: a bot move pending when the player leaves never lands', () => {
+  // 2026-11-28: leaving versus with the bot's move still on its timer fired onChange after the UI had
+  // dropped the table (vui.js: "Cannot read properties of null (reading 'm')", about one check run in three).
+  const later = [];
+  let changes = 0;
+  const T = localTable({ m: V.newMatch('cl'), humans: [false, true], delay: (fn) => later.push(fn), onChange: () => changes++ });
+  assert.equal(later.length, 1, 'the bot has a move waiting');
+  T.close();
+  later.splice(0).forEach((fn) => fn());
+  assert.equal(changes, 0, 'nothing changed after close');
+  assert.equal(T.act(1, { type: 'strike', i: 0 }).ok, false, 'and nobody can act on it');
+});

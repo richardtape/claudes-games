@@ -539,7 +539,7 @@ export async function drawPoster(data, { colours = [], agentSVG = () => '', brea
 
     // ── the bottom edge: the game and where to find it ──
     // On an ink slip of its own, so it reads over the bars.
-    const credit = 'Dead Drop · richardtape.github.io/claudes-games';
+    const credit = 'Dead Drop · games.richardtape.com';
     g.font = `700 22px ${TYPE}`;
     setSpacing(g, 1);
     const creditW = g.measureText(credit).width + 44;

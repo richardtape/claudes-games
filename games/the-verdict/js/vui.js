@@ -230,7 +230,7 @@ export function createVersus(env) {
   function leave() {
     try {
       if (VU.mode === 'guest') VU.table?.leave();
-      if (VU.mode === 'host') VU.table?.close();
+      else VU.table?.close(); // bot, pass and host tables: a bot move still on its timer must not land after this
     } catch {
       /* already gone */
     }
