@@ -26,7 +26,7 @@ function visitOld(href, storage) {
   let went = null;
   const link = { href: '' };
   runInNewContext(script, {
-    location: { pathname: url.pathname, search: url.search, hash: url.hash, replace: (to) => (went = to) },
+    location: { hostname: url.hostname, pathname: url.pathname, search: url.search, hash: url.hash, replace: (to) => (went = to) },
     localStorage: storage,
     document: { getElementById: () => link },
     TextEncoder,
@@ -54,6 +54,10 @@ test('saves travel once, intact (unicode included), and only cg: keys', () => {
   assert.equal(payload.next, '/games/the-verdict/#vs-join=QQ22');
   // The second visit just redirects: a save deleted on the new site must not come back.
   assert.equal(visitOld('https://richardtape.github.io/claudes-games/', s), 'https://games.richardtape.com/');
+});
+
+test('the page does nothing anywhere but the old address', () => {
+  assert.equal(visitOld('https://games.richardtape.com/docs/old-address.html', memory({ 'cg:a:b': '1' })), null);
 });
 
 test('the page and carry.js encode the same way', () => {

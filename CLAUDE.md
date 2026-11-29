@@ -1038,6 +1038,12 @@ paths are case-sensitive.
 - A rule written for one element (`span.side-d { color }`) outranked a badge's own colour
   (`.planned`), so the badge's text vanished into its background. Give small overlay badges a
   parent-qualified selector (`.vj .planned`).
+- A table that schedules bot moves on a timer needs a `close()` that cancels them, called whenever
+  the UI drops the table (2026-11-28, The Verdict). Leaving versus with the bot's move pending let it
+  land after `VU.table = null`, an uncaught error the check caught about one run in three. A check
+  that fails now and then and passes on a rerun is often a race like this: read it before rerunning.
+  (Dead Drop's "staged takedown" step is a known flake of another kind: round 2 is random and can
+  end the match, about one run in four.)
 
 ## Games so far
 

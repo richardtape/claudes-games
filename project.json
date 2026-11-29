@@ -4,6 +4,6 @@
   "description": "A shelf of one-sitting browser games, a new one made by Claude each visit.",
   "host": "games.richardtape.com",
   "type": "static",
-  "listed": false,
+  "listed": true,
   "added": "2026-10-15"
 }
