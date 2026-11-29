@@ -127,7 +127,7 @@ games.js              generated manifest; never edit by hand
 game-types.json       catalogue of game types; each game claims one (add new types here)
 games/<slug>/         one folder per game: index.html, style.css, main.js or js/, game.json,
                       DESIGN.md, smoke.mjs, test/, tools/, thumb.jpg (generated)
-shared/               arcade.js, sfx.js, seq.js, juice.js, rng.js, loop.js, net.js, words.js,
+shared/               arcade.js, sfx.js, seq.js, juice.js, rng.js, loop.js, net.js, duo.js, words.js,
                       words/ (lists + sources)
 templates/game/       what `npm run new` copies
 scripts/              serve, new-game, types, build-gallery, check, build-words, deploy,
@@ -188,6 +188,12 @@ shell, so pick the game's signature colour), `emoji` (fallback art), `draft`, an
 - `words.js`: `loadDictionary()` (168k ENABLE words, validate input) and `loadCommon(n)`
   (frequency-ranked, profanity-filtered: use it for targets, hints, suggestions). See
   `shared/words/README.md`. Never suggest a word that isn't in the common list.
+- `duo.js`: the two-player handshake on top of `net.js` (from Sushi Raft, shared since The Verdict's
+  versus): `hostSession({ room, protocol, onAct, onStatus })` → `snap(view)`, `send`, `away`,
+  `close()`; `guestSession({ room, protocol, token, onSnap, onStatus })` → `act(type, data)`,
+  `hidden(bool)`, `leave()`; `roomToken(token, code)`. The host announces itself, the guest says hello
+  with a room-hashed token, a reload reclaims the seat, a third browser gets `nope`. Send the guest a
+  masked view, never the whole state.
 - `net.js`: peer-to-peer rooms (see Multiplayer). `joinRoom({ slug, code, transport })` →
   `send(type, data, peerId?)`, `on(type, cb)`, `onPeerJoin`, `onPeerLeave`, `onError`,
   `peers`, `leave()`. `transport: 'p2p'` (Trystero, lazy-imported) or `'local'`
@@ -258,6 +264,9 @@ document it here rather than burying it in the game.
   Rooms are invite-only: no matchmaking with strangers and no free-text chat, because peers
   see each other's IP addresses. Not a backend (Firebase, Supabase, Cloudflare) unless Rich
   asks. Dead Drop is the worked example:
+  - Two players only? Use `shared/duo.js` for the handshake and a table that has the same API in every
+    mode (The Verdict's `js/vsession.js`: `localTable` with bots in non-human seats for solo and pass
+    and play, `hostTable` built on it, `guestTable`), so the UI never knows which mode it is in.
   - `shared/net.js` carries messages; only join a room when the player picks online play
     (the import and relay sockets are network traffic, and console noise if a relay is down).
   - Host-authoritative: the host's browser owns the engine state and sends each guest
@@ -991,6 +1000,26 @@ and new files.
   about 20 minutes while the engine, bot and sim were built; ask for balanced looks across any run
   of seeds (its first draft gave 11 women in 12 consecutive seeds).
 
+- Adding a second mode to a finished game (The Verdict's versus, 2026-11-28) went smoothly by keeping
+  the new rules in their own pure engine (`versus.js`, reusing only the card data) and their own
+  screens (`vview.js`, `vui.js`), with `main.js` routing on `ui.mode`. The solo engine drew traits
+  from `Object.keys(TRAITS)`, so adding a versus-only trait would have silently changed every solo
+  jury: pin lists that a random draw depends on (`SOLO_TRAITS`).
+- Simultaneous secret turns where a card can draw: send each placement to the host as it happens
+  (hidden from the rival, who sees only a count) rather than a whole plan at the end, so draws and
+  Time resolve at once and the planner keeps live feedback. Stamp every action with the moment it
+  was made for (`keyOf`: case, phase, day, strike count) and drop stale ones; a test that acts on a
+  view the host's last move hasn't reached yet is (rightly) dropped, so wait for the view first.
+- A deal animation that sweeps cards up from below crosses the buttons under the hand: The Verdict's
+  phone smoke tapped Lock in and hit the fifth card mid-flight. Keep entrance motion away from other
+  controls (a short rise now).
+- Pass and play needs a public screen between secret turns: the day's reveal is shown to both, then a
+  curtain names the next player. Buttons both players must press online (Continue, Rematch) count
+  for both seats when they share one screen.
+- A rule written for one element (`span.side-d { color }`) outranked a badge's own colour
+  (`.planned`), so the badge's text vanished into its background. Give small overlay badges a
+  parent-qualified selector (`.vj .planned`).
+
 ## Games so far
 
 | # | Slug | Type | Genre | Look | Notes |
@@ -1004,4 +1033,4 @@ and new files.
 | 7 | penny-a-mile | network | Pocket railway tycoon (Transport Tycoon on a model railway): drag a line and the track lays itself; coal, wood, grain, goods and passengers; subsidies; Board targets in 1905/1910/1915, final value in 1920; daily shire | A model railway layout in TT's isometric view: flock grass, lichen trees, card-kit houses, a plywood baseboard before a painted sky; Brunswick green enamel and brass, Edmondson-ticket cards; Cabin + Cabin Condensed | Canvas iso renderer (cached flat layer + depth-sorted sprites); pure engine with node tests; route planning over (tile, edge) states that reuses owned track; bot for sim and title demo; the Board meeting as a ledger with a steam-gauge needle and a stamp; company system map at the end; ragtime loop on `seq.js` |
 | 8 | touch-paper | solitaire | Fireworks patience: chain cards one rank up or down from the fuse to load a rack of ten shells, strike a hand card to light the volley; twelve named shells from the chain's shape (colour, rising, falling, zigzag, corner, length); five acts with cumulative crowd targets, announced conditions and a shed of chemistry perks; daily display | Bonfire Night in a back garden: blue-black sky, rooftops and fence in silhouette, a CSS bonfire, wet York-stone patio; a four-colour deck on card stock, backs and every panel printed like a 1960s firework label (sodium yellow, vermilion, ink); Shrikhand + Bricolage Grotesque | Sim-first rules (hand of three face-up box cards, hand plays, ten-tube rack, playable opening); canvas fireworks with streaks, flashes and per-shell kinds that run behind play; named shells bloom with their names lettered in the sky; Pattern Book of long-exposure specimens; the programme poster (every burst of the night + the acts) with PNG save |
 | 9 | big-eater | shooter | Bullet heaven on a microscope slide: swim a white blood cell while its immune arsenal fires by itself; germs that are weak or antibody-tagged turn amber and can be engulfed by swimming over them (double ATP, health, Burst charge); eight weapons with stain bonuses, eight organelles, eight evolutions; 25-second waves announced ahead; bosses at 2:30, 5:00 and 7:30 that can be swallowed whole under a tenth of their health; four cells, five strains, a daily culture, an atlas | Brightfield microscopy: a cool daylight field with eosin wisps and pale red cells, crystal violet (Gram-positive) and safranin pink (Gram-negative) germs drawn with multiply, malachite spores, iodine amber for anything edible, chartreuse toxin, an eyepiece vignette; panels as glass slides with frosted label ends; DynaPuff + Instrument Sans | Pure JSON engine with node tests and a mid-run save; spatial hash; human-ish bot for the sim, the demo and the thumbnail; the boss gulp (slow motion, the cell swells with the boss dissolving inside); the lab report grows the run as a streak plate with PNG save; groove on `seq.js` that thickens with the culture |
-| 10 | the-verdict | deckbuilder | Courtroom deckbuilder: play Evidence, Testimony, Rhetoric and Procedure cards to sway a jury of twelve (likes double, dislikes halve, a doubt meter each) while the prosecution's announced argument wears doubt away each night; nine cases in three courts with bosses (Ironside, Crane KC, the Court of Appeal), rewards, Chambers shop, daily docket, case law | Courtroom sketch art: charcoal, conté and pastel on toned grey paper; ultramarine doubt against sanguine guilt; generated gestural portraits whose mood follows their doubt; Caveat Brush + Alegreya Sans | Pure JSON engine with node tests; greedy lookahead bot and career sim (`tools/sim.mjs`) set reputation, courts and the press conference; keyboard jury box (QWERTY/ASDFGH); the verdict read juror by juror with tally marks, a heartbeat before the deciding vote and "the one that got away" |
+| 10 | the-verdict | deckbuilder | Courtroom deckbuilder: play Evidence, Testimony, Rhetoric and Procedure cards to sway a jury of twelve (likes double, dislikes halve, a doubt meter each) while the prosecution's announced argument wears doubt away each night; nine cases in three courts with bosses (Ironside, Crane KC, the Court of Appeal), rewards, Chambers shop, daily docket, case law | Courtroom sketch art: charcoal, conté and pastel on toned grey paper; ultramarine doubt against sanguine guilt; generated gestural portraits whose mood follows their doubt; Caveat Brush + Alegreya Sans | Pure JSON engine with node tests; greedy lookahead bot and career sim (`tools/sim.mjs`) set reputation, courts and the press conference; keyboard jury box (QWERTY/ASDFGH); the verdict read juror by juror with tally marks, a heartbeat before the deciding vote and "the one that got away"; versus (2026-11-28): Defence against Prosecution on one tug-of-war jury, jury selection with private notes, simultaneous secret plans revealed together, best of three switching sides, a draft between cases; vs the computer, pass and play, or online (shared/duo.js, masked views, duo check) |

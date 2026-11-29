@@ -89,6 +89,7 @@ export function titleHTML(meta, { hasSave, dailyDone, dailyScore }) {
       <div class="t-actions">
         ${hasSave ? `<button class="btn primary" data-action="continue">Continue your career <kbd>Enter</kbd></button>` : ''}
         <button class="btn ${hasSave ? '' : 'primary'}" data-action="new">${hasSave ? 'Start a new career' : 'Begin your career'} ${hasSave ? '' : '<kbd>Enter</kbd>'}</button>
+        <button class="btn" data-action="versus">Versus: two players</button>
         <button class="btn" data-action="daily" ${dailyDone ? 'disabled' : ''}>${dailyDone ? `Today’s docket: ${dailyScore} points` : 'Today’s docket'}</button>
         <button class="btn quiet" data-action="help">How to play</button>
       </div>

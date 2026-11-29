@@ -82,3 +82,29 @@ Reputation 20, press conference +4 for 40, court strength 1 / 1.35 / 1.75, thres
 5–9: the full bot finishes 61% of careers and a careless one (skill 0.4) 32%. Crane is the wall
 (58% / 40% acquitted), the Appeal the hardest case. With the starter deck in the first court,
 doing nothing acquits 0%, random play 15%, the bot 98%.
+
+## Versus (added 2026-11-28)
+
+Two counsel, one jury, best of three cases; seat 0 defends case 1, seat 1 case 2, and a seeded
+coin toss picks the defender of case 3.
+
+- **Jury selection:** sixteen candidates with visible likes, lean and trait. Each side privately
+  knows the dislikes of six of them (its notes). Strikes alternate, Defence first, two each; the
+  twelve left are sworn in.
+- **The meter is a tug of war:** each juror's lean `L` runs from −t (Guilty) to +t (Not guilty),
+  t 3–6 (+2 if Stubborn); Sympathetic starts at +2, Suspicious at −2, everyone else −1 to +1.
+- **Days are simultaneous:** both get 3 Time and five cards and place cards in secret (each
+  placement goes to the host at once, so draws and Time resolve). When both lock in, Objections
+  strike the rival's costliest card, Rebuttal cuts the rival's biggest pulls point by point,
+  Resolve absorbs on its juror, and every juror moves by the net pull. Cross-Examination's
+  "weaker arguments" becomes +1 Rebuttal every later day.
+- **Verdict:** after day five each juror votes by the sign of their lean; more votes win. A tie
+  hangs the jury for one more day, and a tie after that goes to the Defence.
+- **Between cases:** a six-card draft, the case's loser picking first, then each side may strike
+  one card from its deck.
+- **Ways to play:** against the computer (a fair bot that decides from its own masked view),
+  pass and play with a curtain between secret turns, or online through an invite-only
+  peer-to-peer room (host-authoritative, masked views, `shared/duo.js`).
+- **Balance** (`tools/vsim.mjs`, bot against bot): the Defence wins 49.7% ± 5 of cases, 10% of
+  cases hang, seat 0 wins 52.7% of matches. The bot beat a random player in 240 of 243 cases;
+  a careless bot (skill 0.4) won 44% of matches against the full one.

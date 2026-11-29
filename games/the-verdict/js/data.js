@@ -135,6 +135,7 @@ export const TRAITS = {
   talkative: { name: 'Talkative', text: 'Once swayed, gives each neighbour 1 doubt at the end of each day.' },
   nervous: { name: 'Nervous', text: 'Takes 1 extra guilt from every argument.' },
   sympathetic: { name: 'Sympathetic', text: 'Starts leaning your way.' },
+  suspicious: { name: 'Suspicious', text: 'Starts leaning towards Guilty.' },
 };
 
 // ── the prosecution ──

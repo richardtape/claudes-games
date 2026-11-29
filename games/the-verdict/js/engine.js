@@ -159,6 +159,7 @@ export const caseIndex = (run) => run.record.length;
 export const courtOf = (idx) => Math.floor(idx / 3);
 export const isBossIndex = (idx) => idx % 3 === 2;
 export const TOTAL_CASES = 9;
+const SOLO_TRAITS = ['stubborn', 'talkative', 'nervous', 'sympathetic'];
 
 function makeJury(run, court, boss) {
   const [lo, hi] = T.threshold[court];
@@ -174,7 +175,7 @@ function makeJury(run, court, boss) {
     const others = ['evidence', 'testimony', 'rhetoric'].filter((s) => s !== likes);
     const dislikes = rnd(run) < 0.4 ? pick(run, others) : null;
     let t = int(run, lo, hi) + (boss === 'appeal' ? 1 : 0);
-    const trait = rnd(run) < 0.3 ? pick(run, Object.keys(D.TRAITS)) : null;
+    const trait = rnd(run) < 0.3 ? pick(run, SOLO_TRAITS) : null;
     if (trait === 'stubborn') t += 2;
     const d = trait === 'sympathetic' ? Math.min(t - 1, 2) : 0;
     jurors.push({ name: surname, occ, likes, dislikes, trait, t, d, resolve: 0, look: int(run, 1, 2 ** 30) });

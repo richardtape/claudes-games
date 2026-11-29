@@ -6,6 +6,8 @@ import * as E from './engine.js';
 import * as B from './bot.js';
 import * as V from './view.js';
 import { S, sfx } from './audio.js';
+import { createVersus } from './vui.js';
+import { helpVS } from './vview.js';
 
 const SLUG = 'the-verdict';
 const saved = store(SLUG);
@@ -18,6 +20,7 @@ const statusEl = $('#status');
 
 let run = null;
 const ui = {
+  mode: 'solo', // solo | versus
   screen: 'title', // title | game (the run's phase decides) | end
   sel: null,
   hover: null,
@@ -56,14 +59,15 @@ const todayKey = () => dailySeed();
 
 // ── rendering ───────────────────────────────────────────────────────────────
 function renderTopbar() {
-  topbar.innerHTML = V.topbarHTML(run, ui);
+  topbar.innerHTML = ui.mode === 'versus' ? vs.topbar() : V.topbarHTML(run, ui);
   homeLink({ parent: topbar.querySelector('.tb-home') });
 }
 
 function render() {
   renderTopbar();
   let html = '';
-  if (ui.screen === 'title' || !run) {
+  if (ui.mode === 'versus') html = vs.html();
+  else if (ui.screen === 'title' || !run) {
     const hasSave = !!E.restore(saved.get('run'));
     const d = meta.daily && meta.daily.date === todayKey() && meta.daily.done ? meta.daily : null;
     html = V.titleHTML(meta, { hasSave, dailyDone: !!d, dailyScore: d?.score });
@@ -84,10 +88,11 @@ function render() {
       keep.delete(k);
     } else el.innerHTML = V.artFor(k);
   }
-  screenEl.dataset.screen = ui.screen === 'game' && run ? run.phase : ui.screen;
+  screenEl.dataset.screen = ui.mode === 'versus' ? `vs-${vs.view()?.phase || vs.VU.screen}` : ui.screen === 'game' && run ? run.phase : ui.screen;
   ui.flash = null;
   ui.dealt = null;
-  if (run?.phase === 'trial') updatePreview();
+  if (ui.mode === 'versus') vs.updatePreview();
+  else if (run?.phase === 'trial') updatePreview();
   renderModal();
 }
 
@@ -97,7 +102,7 @@ function renderModal() {
     return;
   }
   let body = '';
-  if (ui.modal.kind === 'help') body = V.helpHTML();
+  if (ui.modal.kind === 'help') body = ui.mode === 'versus' ? helpVS() : V.helpHTML();
   else if (ui.modal.kind === 'deck') body = V.deckHTML(run, ui.modal);
   else if (ui.modal.kind === 'caselaw') body = V.caseLawHTML(meta);
   overlayRoot.innerHTML = `<div class="modal-back" data-action="close-modal"></div><div class="modal ${ui.modal.kind}" role="dialog" aria-modal="true">${body}</div>`;
@@ -512,6 +517,25 @@ function shopAction(fn, ...args) {
 // ── input ───────────────────────────────────────────────────────────────────
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-action]');
+  if (ui.mode === 'versus' && !ui.modal) {
+    if (vs.VU.busy) {
+      vs.VU.skip = true;
+      return;
+    }
+    if (t?.tagName === 'BUTTON' && t.form) ev.preventDefault();
+    const a = t?.dataset.action;
+    if (a && a.startsWith('vs-')) return vs.click(a, t.dataset.i !== undefined ? +t.dataset.i : null, t);
+    if (!t) {
+      if (vs.VU.sel !== null || vs.VU.inspect !== null) {
+        if (!ev.target.closest('.card, .juror, .detail, .cand, .sel-act')) {
+          vs.VU.sel = null;
+          vs.VU.inspect = null;
+          render();
+        }
+      }
+      return;
+    }
+  }
   if (ui.busy && run?.phase === 'verdict') {
     ui.skip = true;
     return;
@@ -544,6 +568,10 @@ function act(a, i, t) {
     case 'title':
       ui.screen = 'title';
       run = null;
+      return render();
+    case 'versus':
+      ui.mode = 'versus';
+      vs.open();
       return render();
     case 'help':
       ui.modal = { kind: 'help' };
@@ -612,6 +640,11 @@ function act(a, i, t) {
 }
 
 screenEl.addEventListener('pointerover', (ev) => {
+  if (ui.mode === 'versus') {
+    const vj = ev.target.closest('.vj');
+    if (vj) vs.hover(+vj.dataset.j);
+    return;
+  }
   const el = ev.target.closest('.juror');
   if (!el || run?.phase !== 'trial') return;
   const j = +el.dataset.j;
@@ -621,6 +654,7 @@ screenEl.addEventListener('pointerover', (ev) => {
   }
 });
 screenEl.addEventListener('pointerleave', () => {
+  if (ui.mode === 'versus') return vs.hover(null);
   if (ui.hover !== null) {
     ui.hover = null;
     updatePreview();
@@ -636,6 +670,10 @@ document.addEventListener('keydown', (ev) => {
       renderModal();
       ev.preventDefault();
     }
+    return;
+  }
+  if (ui.mode === 'versus') {
+    vs.key(ev);
     return;
   }
   if (ui.busy) {
@@ -713,7 +751,30 @@ document.addEventListener('keydown', (ev) => {
 
 onHidden(() => S.murmur(false));
 
+// ── versus ──────────────────────────────────────────────────────────────────
+const vs = createVersus({
+  saved,
+  meta,
+  saveMeta,
+  S,
+  fxRoot,
+  screenEl,
+  rerender: () => render(),
+  skipAll: () => ui.skipAll,
+  onExit() {
+    ui.mode = 'solo';
+    ui.screen = 'title';
+    run = null;
+    render();
+  },
+});
+document.addEventListener('submit', (ev) => ev.preventDefault());
+
 // ── boot ────────────────────────────────────────────────────────────────────
+if (location.hash.startsWith('#vs-')) {
+  ui.mode = 'versus';
+  vs.fromHash();
+}
 render();
 
 // ── debug hooks (used by smoke.mjs and Chrome testing) ──────────────────────
@@ -727,8 +788,9 @@ function setHand(ids, time = 3) {
 }
 
 markReady({
+  vs,
   get state() {
-    return run;
+    return ui.mode === 'versus' ? vs.view() : run;
   },
   get run() {
     return run;

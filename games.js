@@ -190,7 +190,7 @@ window.GAMES = [
     "thumb": "games/the-verdict/thumb.jpg",
     "title": "The Verdict",
     "tagline": "A courtroom deckbuilder: sway a jury of twelve before the verdict is read.",
-    "pitch": "Defend nine clients before juries you can read: each juror likes Evidence, Testimony or Rhetoric, and the prosecution announces its next argument a day ahead. Raise doubt, rebut, object, build your deck between cases, then watch the jury stand and vote one by one.",
+    "pitch": "Defend nine clients before juries you can read: each juror likes Evidence, Testimony or Rhetoric, and the prosecution announces its next argument a day ahead. Or take on a friend in versus: strike jurors, plan in secret, reveal together, online or on one device.",
     "controls": "Click a card, then a juror. Keys: 1–5 pick a card, QWERTY/ASDFGH pick a juror, Enter ends the day.",
     "number": 10,
     "created": "2026-11-28",
@@ -198,7 +198,8 @@ window.GAMES = [
     "genres": [
       "deckbuilder",
       "roguelite",
-      "courtroom"
+      "courtroom",
+      "versus"
     ],
     "color": "#3a5ba6",
     "emoji": "⚖️",
