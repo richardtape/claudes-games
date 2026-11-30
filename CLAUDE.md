@@ -234,6 +234,16 @@ document it here rather than burying it in the game.
   flash) drawn with `globalCompositeOperation = 'multiply'` and one `setTransform` each, so overlaps
   darken like stain: 400 took 0.7 ms a frame. The engine pushes events (`kill`, `gulp`, `hurt`…) and
   the UI drains them into effects and sound, so the simulator and the title demo share the engine.
+- **Board games against a computer** (Come By, `games/come-by/js/`): the state is plain JSON; search
+  code works on a `pos` of typed arrays with `make`/`unmake` (`toPos(state)`), and one loop in
+  `make` is the only place the rules live, so the page, the bot and the tests can't disagree (a test
+  plays random games both ways and compares). The bot is iterative-deepening alpha-beta in a module
+  worker (`bot-worker.js`, asked through `js/brain.js`, which falls back to the page's thread); a
+  `noise` window at the root gives every move within reach of the best an exact score, so a weaker
+  shepherd picks fairly among good moves rather than blundering at random. The board is persistent
+  DOM (pieces move by a CSS transform of `--x`/`--y` cells, so a run animates from wherever things
+  stand), the engine returns events with each sheep's path, and one promise queue plays every
+  change in order while the table may already be a move ahead (`ui.v` is the view on screen).
 - **Persistent drawing that accumulates** (trails, paint, embroidery): draw it into an
   offscreen layer incrementally from a history list in the state, so it can be redrawn at
   any size (resize, end-screen poster).
@@ -514,6 +524,22 @@ document it here rather than burying it in the game.
   rate now starts at 1.6 and the starter fires two antibodies.
 - A simulator with a time cap must not print capped runs as deaths (the first tables listed "10:20"
   under deaths and read as if nobody could win).
+
+- Abstract strategy (Come By, 2026-11-29): before any screen exists, play equal bots against each
+  other and read three numbers: how often the game runs to its turn cap (a stall), the first
+  mover's win rate, and how often a search one ply deeper beats the shallower one (65–75% a ply
+  means skill decides). The first rules stalled 74% of the time though deeper bots still won
+  80–90%. Print a stalled game's last positions rather than turning dials: the picture showed
+  five sheep piled on a side wall where no dog could get behind them (fix: a sheep running
+  cornerwise glances off the wall), and endgames of two sheep against six dogs (fix: more sheep
+  than the target needs, so the game ends before the field thins). A "can't be turned straight
+  back" rule (the winded sheep, Go's ko) was worth 19 points of stalls by itself.
+- Check each board or map for stalls as well as fairness: one field of six ran to dusk 43% of
+  the time (four boulders made a fortress) while the others sat at 0–7% (`tools/sim.mjs --fields`).
+- Set a ladder of computer opponents against stand-ins for people, not against each other
+  (`tools/ladder.mjs`: a newcomer looking one ply ahead loosely, a thinker at two, a sharp player
+  at three, each leading off as the player does). Depth plus root noise gave a smooth ladder:
+  the thinker won 100 / 80 / 33 / 17 / 10 / 3% up the six rungs.
 
 ## Big jobs across several sessions
 
@@ -1045,6 +1071,26 @@ paths are case-sensitive.
   (Dead Drop's "staged takedown" step is a known flake of another kind: round 2 is random and can
   end the match, about one run in four.)
 
+- A blend mode on a pseudo-element inside a z-indexed box blends only with that (empty) box, so the
+  light came out as flat, muddy alpha. Come By's golden hour and dusk are two whole elements, each
+  with its own `mix-blend-mode`, laid over the pitch.
+- The `hidden` attribute loses to any class that sets `display` (Come By's "Send" button sat on
+  screen as an empty red pill). The game template's CSS now has `[hidden] { display: none !important }`.
+- Derive counts on screen from what is shown, not from a rule number: the daily puzzle set the
+  target to 99 to mean "no target", and the fold drew 99 slots off the side of the page.
+- A debug `stage()` that rewrites the position breaks anything that replays the move log from the
+  opening (the end-of-game review came back empty). Features that replay a log check each move is
+  legal and stop quietly when the log has left the rails (`replay` in Come By's `bot.js`).
+- A result card that appears a beat after the last move is not there in a screenshot taken the
+  moment the state says "over": wait for the card's selector, in smokes and in hand play.
+- Turn-based games are quick to play by hand in text: Come By's `__game.ascii()` prints the field,
+  and a two-line shell helper sent a move and printed the reply. A dozen hand moves found the
+  feel (one run sending two sheep to the home corners, the reply scattering four) faster than
+  screenshots. `npm run drive` now runs a curl body that uses `await` or `return` as an async
+  function (2026-11-29).
+- For sprites on a small grid, crop the viewBox to the drawing: the first sheep filled 80% of
+  its box and looked lost in a 52px square.
+
 ## Games so far
 
 | # | Slug | Type | Genre | Look | Notes |
@@ -1059,3 +1105,4 @@ paths are case-sensitive.
 | 8 | touch-paper | solitaire | Fireworks patience: chain cards one rank up or down from the fuse to load a rack of ten shells, strike a hand card to light the volley; twelve named shells from the chain's shape (colour, rising, falling, zigzag, corner, length); five acts with cumulative crowd targets, announced conditions and a shed of chemistry perks; daily display | Bonfire Night in a back garden: blue-black sky, rooftops and fence in silhouette, a CSS bonfire, wet York-stone patio; a four-colour deck on card stock, backs and every panel printed like a 1960s firework label (sodium yellow, vermilion, ink); Shrikhand + Bricolage Grotesque | Sim-first rules (hand of three face-up box cards, hand plays, ten-tube rack, playable opening); canvas fireworks with streaks, flashes and per-shell kinds that run behind play; named shells bloom with their names lettered in the sky; Pattern Book of long-exposure specimens; the programme poster (every burst of the night + the acts) with PNG save |
 | 9 | big-eater | shooter | Bullet heaven on a microscope slide: swim a white blood cell while its immune arsenal fires by itself; germs that are weak or antibody-tagged turn amber and can be engulfed by swimming over them (double ATP, health, Burst charge); eight weapons with stain bonuses, eight organelles, eight evolutions; 25-second waves announced ahead; bosses at 2:30, 5:00 and 7:30 that can be swallowed whole under a tenth of their health; four cells, five strains, a daily culture, an atlas | Brightfield microscopy: a cool daylight field with eosin wisps and pale red cells, crystal violet (Gram-positive) and safranin pink (Gram-negative) germs drawn with multiply, malachite spores, iodine amber for anything edible, chartreuse toxin, an eyepiece vignette; panels as glass slides with frosted label ends; DynaPuff + Instrument Sans | Pure JSON engine with node tests and a mid-run save; spatial hash; human-ish bot for the sim, the demo and the thumbnail; the boss gulp (slow motion, the cell swells with the boss dissolving inside); the lab report grows the run as a streak plate with PNG save; groove on `seq.js` that thickens with the culture |
 | 10 | the-verdict | deckbuilder | Courtroom deckbuilder: play Evidence, Testimony, Rhetoric and Procedure cards to sway a jury of twelve (likes double, dislikes halve, a doubt meter each) while the prosecution's announced argument wears doubt away each night; nine cases in three courts with bosses (Ironside, Crane KC, the Court of Appeal), rewards, Chambers shop, daily docket, case law | Courtroom sketch art: charcoal, conté and pastel on toned grey paper; ultramarine doubt against sanguine guilt; generated gestural portraits whose mood follows their doubt; Caveat Brush + Alegreya Sans | Pure JSON engine with node tests; greedy lookahead bot and career sim (`tools/sim.mjs`) set reputation, courts and the press conference; keyboard jury box (QWERTY/ASDFGH); the verdict read juror by juror with tally marks, a heartbeat before the deciding vote and "the one that got away"; versus (2026-11-28): Defence against Prosecution on one tug-of-war jury, jury selection with private notes, simultaneous secret plans revealed together, best of three switching sides, a draft between cases; vs the computer, pass and play, or online (shared/duo.js, masked views, duo check) |
+| 11 | come-by | abstract-strategy | Sheepdog trials as an original board game for two: run a dog in a straight line and every sheep beside where it stops bolts directly away, two squares; out over a home wall is penned for that wall's shepherd; a sheep glances off side walls and is winded for one turn after running; first to six of eleven, dusk after forty turns each; a ladder of six computer shepherds on six fields, two on one screen, online with a friend, and a daily three-run puzzle (today's gather) | A Dales fellside from above: two-green cropped grass, a lichened dry-stone wall, straw folds, a slate panel; Swaledale sheep, a black-and-white kennel against a red-and-white one, raddle red and blue smit marks as the only team colours; golden hour to dusk as turns pass; Fraunces alone | Rules set from 6,000 simulated games before any screen (stalls traced to wall-huggers and thin endgames); typed-array `pos` with make/unmake shared by page, bot and tests; alpha-beta in a module worker with a noise window; persistent DOM board and an event queue; `shared/duo.js` with the guest's view turned half round; danger rings, last-move trails, "the one that got away" with a diagram; solver-made daily puzzle that greed can't solve |

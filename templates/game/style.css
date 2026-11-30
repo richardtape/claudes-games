@@ -34,6 +34,12 @@ body {
   place-items: center;
 }
 
+/* A class that sets `display` (a flex button, a grid panel) beats the `hidden` attribute, and the
+   element shows anyway (Come By's "Send" button). */
+[hidden] {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

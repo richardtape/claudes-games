@@ -4,6 +4,8 @@
 //   npm run drive -- <slug> [--phone] [--port 8650]      (run it in the background; if 8650 is
 //                                                        taken it tries 8651… and prints the port)
 //   curl -s 127.0.0.1:8650 -d "__game.state.screen"      evaluate JS in the page, get JSON back
+//   curl -s 127.0.0.1:8650 -d "await __game.idle(); return __game.view.s.ply"
+//                                                        a body with await or return runs as an async function
 //   curl -s 127.0.0.1:8650 -d reload                     reload the page (picks up code edits)
 //
 // Every request screenshots the page to .tmp/drive.png afterwards, so you can look at what you
@@ -42,7 +44,7 @@ const server = createServer(async (req, res) => {
       await page.reload();
       await ready();
       out = 'reloaded';
-    } else out = await page.evaluate(body);
+    } else out = await page.evaluate(/\b(await|return)\b/.test(body) && !/^\s*\(?\s*async\b/.test(body) ? `(async () => { ${body} })()` : body);
     await page.waitForTimeout(120);
     await page.screenshot({ path: '.tmp/drive.png' });
   } catch (e) {

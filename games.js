@@ -204,5 +204,27 @@ window.GAMES = [
     "color": "#3a5ba6",
     "emoji": "⚖️",
     "draft": false
+  },
+  {
+    "slug": "come-by",
+    "href": "games/come-by/",
+    "thumb": "games/come-by/thumb.jpg",
+    "title": "Come By",
+    "tagline": "A sheepdog duel for two: run your collies, scatter the flock, pen six before your rival does.",
+    "number": 11,
+    "created": "2026-11-29",
+    "type": "abstract-strategy",
+    "genres": [
+      "board game",
+      "strategy",
+      "two-player",
+      "online",
+      "daily puzzle"
+    ],
+    "color": "#86ad57",
+    "emoji": "🐑",
+    "controls": "Click or tap a dog, then a spot. Keys: 1–3 pick a dog, arrows and Q E Z C aim, Enter sends.",
+    "draft": false,
+    "pitch": "An original board game of sheepdog trials. Stop a dog beside a sheep and it bolts the other way, so one good run can send three sheep three ways. Climb a ladder of six computer shepherds, play a friend on one screen or online, and solve the daily gather."
   }
 ];
